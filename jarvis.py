@@ -1,13 +1,21 @@
 import datetime
 import os
-import webbrowser
 import urllib.parse
+import webbrowser
+
+apps = {
+    "notepad": "notepad.exe",
+    "calculator": "calc.exe",
+    "paint": "mspaint.exe",
+    "file explorer": "explorer.exe",
+}
 
 websites = {
     "youtube": "https://www.youtube.com",
     "google": "https://www.google.com",
     "github": "https://github.com",
 }
+
 
 def say(message):
     print("Jarvis:", message)
@@ -18,9 +26,9 @@ def tell_time():
     say("It is " + now.strftime("%I:%M %p"))
 
 
-def open_notepad():
-    os.startfile("notepad.exe")
-    say("Opening Notepad.")
+def open_app(name):
+    os.startfile(apps[name])
+    say("Opening " + name + ".")
 
 
 def open_website(name):
@@ -28,19 +36,19 @@ def open_website(name):
     say("Opening " + name + ".")
 
 
-def show_help():
-    say("I can do: " + ", ".join(commands) + ", exit")
-    say("I can open: " + ", ".join(websites))
-    say("I can search: type search and your words")
-
 def search_google(text):
     webbrowser.open("https://www.google.com/search?q=" + urllib.parse.quote_plus(text))
     say("Searching for " + text + ".")
 
 
+def show_help():
+    say("I can do: " + ", ".join(commands) + ", exit")
+    say("I can open: " + ", ".join(list(apps) + list(websites)))
+    say("I can search: type search and your words")
+
+
 commands = {
     "time": tell_time,
-    "open notepad": open_notepad,
     "help": show_help,
 }
 
@@ -54,12 +62,11 @@ while True:
         break
     elif command in commands:
         commands[command]()
-         
+    elif command.startswith("open ") and command[5:] in apps:
+        open_app(command[5:])
     elif command.startswith("open ") and command[5:] in websites:
         open_website(command[5:])
     elif command.startswith("search "):
         search_google(command[7:])
     else:
         say("I don't know that yet.")
-
-  
