@@ -1,6 +1,8 @@
 import datetime
 import os
 import webbrowser
+import urllib.parse
+
 websites = {
     "youtube": "https://www.youtube.com",
     "google": "https://www.google.com",
@@ -29,6 +31,11 @@ def open_website(name):
 def show_help():
     say("I can do: " + ", ".join(commands) + ", exit")
     say("I can open: " + ", ".join(websites))
+    say("I can search: type search and your words")
+
+def search_google(text):
+    webbrowser.open("https://www.google.com/search?q=" + urllib.parse.quote_plus(text))
+    say("Searching for " + text + ".")
 
 
 commands = {
@@ -50,6 +57,8 @@ while True:
          
     elif command.startswith("open ") and command[5:] in websites:
         open_website(command[5:])
+    elif command.startswith("search "):
+        search_google(command[7:])
     else:
         say("I don't know that yet.")
 
