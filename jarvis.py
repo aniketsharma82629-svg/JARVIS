@@ -1,7 +1,11 @@
 import datetime
 import os
 import webbrowser
-
+websites = {
+    "youtube": "https://www.youtube.com",
+    "google": "https://www.google.com",
+    "github": "https://github.com",
+}
 
 def say(message):
     print("Jarvis:", message)
@@ -17,19 +21,19 @@ def open_notepad():
     say("Opening Notepad.")
 
 
-def open_youtube():
-    webbrowser.open("https://www.youtube.com")
-    say("Opening YouTube.")
+def open_website(name):
+    webbrowser.open(websites[name])
+    say("Opening " + name + ".")
 
 
 def show_help():
     say("I can do: " + ", ".join(commands) + ", exit")
+    say("I can open: " + ", ".join(websites))
 
 
 commands = {
     "time": tell_time,
     "open notepad": open_notepad,
-    "open youtube": open_youtube,
     "help": show_help,
 }
 
@@ -43,5 +47,10 @@ while True:
         break
     elif command in commands:
         commands[command]()
+         
+    elif command.startswith("open ") and command[5:] in websites:
+        open_website(command[5:])
     else:
         say("I don't know that yet.")
+
+  
