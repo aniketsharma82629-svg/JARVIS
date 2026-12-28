@@ -6,6 +6,7 @@ import ctypes
 from PIL import ImageGrab
 import json
 import subprocess
+import speech_recognition as sr
 
 
 apps = {
@@ -19,6 +20,15 @@ websites = {
     "youtube": "https://www.youtube.com",
     "google": "https://www.google.com",
     "github": "https://github.com",
+}
+
+spoken_fixes = {
+    "screen shot": "screenshot",
+    "take screenshot": "screenshot",
+    "take a screenshot": "screenshot",
+    "shut down": "shutdown",
+    "cancel shut down": "cancel shutdown",
+    "what time is it": "time",
 }
 
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis.log")
@@ -185,6 +195,68 @@ def finish_todo(number):
     else:
         say("There is no task with that number.")
 
+def voice_mode():
+    recognizer = sr.Recognizer()
+    try:
+        microphone = sr.Microphone()
+    except (OSError, AttributeError):
+        say("I can't use the microphone.")
+        return
+
+    with microphone as source:
+        say("One moment, checking the background noise...")
+        recognizer.adjust_for_ambient_noise(source, duration=1)
+        say("Listening. Say 'jarvis' and a command. Say 'jarvis stop listening' to type again.")
+
+        while True:
+            audio = recognizer.listen(source, phrase_time_limit=6)
+            try:
+                text = recognizer.recognize_google(audio, language="en-IN").lower()
+            except sr.UnknownValueError:
+                continue  # noise or unclear words, keep listening
+            except sr.RequestError:
+                say("I can't reach the speech service. Check your internet.")
+                return
+
+            print("Heard:", text)
+            if "jarvis" not in text:
+                continue  # not talking to me
+
+            command = text.split("jarvis", 1)[1].strip()
+            command = spoken_fixes.get(command, command)
+
+            if command == "":
+                say("Yes?")
+            elif command == "stop listening":
+                say("Okay, you can type now.")
+                return
+            elif command == "voice":
+                say("I am already listening.")
+            elif not run_command(command):
+                raise SystemExit
+
+
+def run_command(command):
+    # returns False when Jarvis should close
+    write_log(command)
+
+    if command == "exit":
+        say("Bye!")
+        return False
+    elif command in commands:
+        commands[command]()
+    elif command.startswith("open "):
+        open_anything(command[5:])
+    elif command.startswith("add todo "):
+        add_todo(command[9:])
+    elif command.startswith("done "):
+        finish_todo(command[5:])
+    elif command.startswith("search "):
+        search_google(command[7:])
+    else:
+        say("I don't know that yet.")
+    return True
+
 
 def show_help():
     say("I can do: " + ", ".join(commands) + ", exit")
@@ -204,9 +276,15 @@ commands ={
     "cancel shutdown": cancel_shutdown,
     "show log": show_log,
     "show todos": show_todos,
+    "voice": voice_mode,
 }
 
-say("Hello! Type 'help' to see what I can do.")
+say("Hello! Type 'help' to see what I can do, or 'voice' to talk to me.")
+
+while True:
+    command = input("You: ").lower().strip()
+    if not run_command(command):
+        break
 
 while True:
     command = input("You: ").lower().strip()
