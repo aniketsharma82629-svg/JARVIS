@@ -4,6 +4,8 @@ import urllib.parse
 import webbrowser
 import ctypes
 from PIL import ImageGrab
+import json
+import subprocess
 
 
 apps = {
@@ -39,6 +41,47 @@ def open_app(name):
 def open_website(name):
     webbrowser.open(websites[name])
     say("Opening " + name + ".")
+
+def installed_apps():
+    # ask Windows for every app in the Start menu
+    script = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | ConvertTo-Json"
+    result = subprocess.run(["powershell", "-NoProfile", "-Command", script],
+                            capture_output=True, encoding="utf-8", errors="replace")
+    found = {}
+    for app in json.loads(result.stdout or "[]"):
+        title = app["Name"].lower()
+        if "uninstall" not in title:
+            found[title] = app["AppID"]
+    return found
+
+
+def find_app(name):
+    found = installed_apps()
+    # same name, ignoring spaces ("note pad" is "notepad")
+    for title in found:
+        if title.replace(" ", "") == name.replace(" ", ""):
+            return title, found[title]
+    # whole words inside a longer name ("chrome" is "google chrome")
+    for title in sorted(found, key=len):
+        if " " + name + " " in " " + title + " ":
+            return title, found[title]
+    return None
+
+
+def open_anything(name):
+    website = name.replace(" ", "")
+    if name in apps:
+        open_app(name)
+    elif website in websites:
+        open_website(website)
+    else:
+        match = find_app(name)
+        if match:
+            title, app_id = match
+            subprocess.Popen(["explorer.exe", "shell:AppsFolder\\" + app_id])
+            say("Opening " + title + ".")
+        else:
+            say("I couldn't find an app called " + name + ".")
 
 
 def search_google(text):
@@ -145,7 +188,7 @@ def finish_todo(number):
 
 def show_help():
     say("I can do: " + ", ".join(commands) + ", exit")
-    say("I can open: " + ", ".join(list(apps) + list(websites)))
+    say("I can open: any installed app, and " + ", ".join(websites))
     say("I can search: type search and your words")
     say("To-dos: add todo and your task, show todos, done and the task number")
 
@@ -174,10 +217,8 @@ while True:
         break
     elif command in commands:
         commands[command]()
-    elif command.startswith("open ") and command[5:] in apps:
-        open_app(command[5:])
-    elif command.startswith("open ") and command[5:] in websites:
-        open_website(command[5:])
+    elif command.startswith("open "):
+        open_anything(command[5:])
     elif command.startswith("add todo "):
         add_todo(command[9:])
     elif command.startswith("done "):
