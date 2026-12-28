@@ -3,6 +3,8 @@ import os
 import urllib.parse
 import webbrowser
 import ctypes
+from PIL import ImageGrab
+
 
 apps = {
     "notepad": "notepad.exe",
@@ -61,6 +63,14 @@ def mute():
     press_key(0xAD)
     say("Mute switched.")
 
+def take_screenshot():
+    folder = os.path.join(os.path.expanduser("~"), "Pictures")
+    os.makedirs(folder, exist_ok=True)
+    name = datetime.datetime.now().strftime("jarvis-%Y%m%d-%H%M%S.png")
+    path = os.path.join(folder, name)
+    ImageGrab.grab().save(path)
+    say("Screenshot saved: " + path)
+
 
 def show_help():
     say("I can do: " + ", ".join(commands) + ", exit")
@@ -74,6 +84,7 @@ commands = commands = {
     "volume up": volume_up,
     "volume down": volume_down,
     "mute": mute,
+    "screenshot": take_screenshot,
 }
 
 say("Hello! Type 'help' to see what I can do.")
