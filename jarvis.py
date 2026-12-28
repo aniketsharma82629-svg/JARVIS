@@ -20,7 +20,7 @@ websites = {
 }
 
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis.log")
-
+TODO_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "todos.txt")
 
 def say(message):
     print("Jarvis:", message)
@@ -105,14 +105,52 @@ def show_log():
         for line in file.readlines()[-10:]:
             print(line.strip())
 
+def read_todos():
+    if not os.path.exists(TODO_FILE):
+        return []
+    with open(TODO_FILE, encoding="utf-8") as file:
+        return file.read().splitlines()
+
+
+def save_todos(todos):
+    with open(TODO_FILE, "w", encoding="utf-8") as file:
+        for task in todos:
+            file.write(task + "\n")
+
+
+def add_todo(task):
+    todos = read_todos()
+    todos.append(task)
+    save_todos(todos)
+    say("Added: " + task)
+
+
+def show_todos():
+    todos = read_todos()
+    if not todos:
+        say("Your to-do list is empty.")
+    for number, task in enumerate(todos, start=1):
+        print(number, task)
+
+
+def finish_todo(number):
+    todos = read_todos()
+    if number.isdecimal() and 1 <= int(number) <= len(todos):
+        task = todos.pop(int(number) - 1)
+        save_todos(todos)
+        say("Done: " + task)
+    else:
+        say("There is no task with that number.")
+
 
 def show_help():
     say("I can do: " + ", ".join(commands) + ", exit")
     say("I can open: " + ", ".join(list(apps) + list(websites)))
     say("I can search: type search and your words")
+    say("To-dos: add todo and your task, show todos, done and the task number")
 
 
-commands = commands = {
+commands ={
     "time": tell_time,
     "help": show_help,
     "volume up": volume_up,
@@ -122,6 +160,7 @@ commands = commands = {
     "shutdown": shutdown,
     "cancel shutdown": cancel_shutdown,
     "show log": show_log,
+    "show todos": show_todos,
 }
 
 say("Hello! Type 'help' to see what I can do.")
@@ -139,6 +178,10 @@ while True:
         open_app(command[5:])
     elif command.startswith("open ") and command[5:] in websites:
         open_website(command[5:])
+    elif command.startswith("add todo "):
+        add_todo(command[9:])
+    elif command.startswith("done "):
+        finish_todo(command[5:])
     elif command.startswith("search "):
         search_google(command[7:])
     else:
