@@ -19,6 +19,8 @@ websites = {
     "github": "https://github.com",
 }
 
+LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis.log")
+
 
 def say(message):
     print("Jarvis:", message)
@@ -73,6 +75,7 @@ def take_screenshot():
 
 def confirm(question):
     answer = input("Jarvis: " + question + " (yes/no): ").lower().strip()
+    write_log(question + " answer: " + answer)
     return answer == "yes"
 
 
@@ -91,6 +94,17 @@ def cancel_shutdown():
     else:
         say("I couldn't cancel. There may be no shutdown waiting.")
 
+def write_log(text):
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with open(LOG_FILE, "a", encoding="utf-8") as file:
+        file.write(now + "  " + text + "\n")
+
+
+def show_log():
+    with open(LOG_FILE, encoding="utf-8") as file:
+        for line in file.readlines()[-10:]:
+            print(line.strip())
+
 
 def show_help():
     say("I can do: " + ", ".join(commands) + ", exit")
@@ -107,12 +121,14 @@ commands = commands = {
     "screenshot": take_screenshot,
     "shutdown": shutdown,
     "cancel shutdown": cancel_shutdown,
+    "show log": show_log,
 }
 
 say("Hello! Type 'help' to see what I can do.")
 
 while True:
     command = input("You: ").lower().strip()
+    write_log(command)
 
     if command == "exit":
         say("Bye!")
