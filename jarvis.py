@@ -71,6 +71,26 @@ def take_screenshot():
     ImageGrab.grab().save(path)
     say("Screenshot saved: " + path)
 
+def confirm(question):
+    answer = input("Jarvis: " + question + " (yes/no): ").lower().strip()
+    return answer == "yes"
+
+
+def shutdown():
+    if not confirm("Shut down the laptop?"):
+        say("Okay, I will not shut down.")
+    elif os.system("shutdown /s /t 60") == 0:
+        say("Shutting down in 60 seconds. Type cancel shutdown to stop it.")
+    else:
+        say("I couldn't start the shutdown.")
+
+
+def cancel_shutdown():
+    if os.system("shutdown /a") == 0:
+        say("Shutdown cancelled.")
+    else:
+        say("I couldn't cancel. There may be no shutdown waiting.")
+
 
 def show_help():
     say("I can do: " + ", ".join(commands) + ", exit")
@@ -85,6 +105,8 @@ commands = commands = {
     "volume down": volume_down,
     "mute": mute,
     "screenshot": take_screenshot,
+    "shutdown": shutdown,
+    "cancel shutdown": cancel_shutdown,
 }
 
 say("Hello! Type 'help' to see what I can do.")
