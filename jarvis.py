@@ -2,6 +2,7 @@ import datetime
 import os
 import urllib.parse
 import webbrowser
+import ctypes
 
 apps = {
     "notepad": "notepad.exe",
@@ -40,6 +41,26 @@ def search_google(text):
     webbrowser.open("https://www.google.com/search?q=" + urllib.parse.quote_plus(text))
     say("Searching for " + text + ".")
 
+def press_key(key, times=1):
+    for i in range(times):
+        ctypes.windll.user32.keybd_event(key, 0, 0, 0)  # press
+        ctypes.windll.user32.keybd_event(key, 0, 2, 0)  # release
+
+
+def volume_up():
+    press_key(0xAF, 5)
+    say("Volume up.")
+
+
+def volume_down():
+    press_key(0xAE, 5)
+    say("Volume down.")
+
+
+def mute():
+    press_key(0xAD)
+    say("Mute switched.")
+
 
 def show_help():
     say("I can do: " + ", ".join(commands) + ", exit")
@@ -47,9 +68,12 @@ def show_help():
     say("I can search: type search and your words")
 
 
-commands = {
+commands = commands = {
     "time": tell_time,
     "help": show_help,
+    "volume up": volume_up,
+    "volume down": volume_down,
+    "mute": mute,
 }
 
 say("Hello! Type 'help' to see what I can do.")
